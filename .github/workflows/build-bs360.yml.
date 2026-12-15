@@ -1,0 +1,77 @@
+name: Build BS360
+
+on: [workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 cmake ninja-build git glslang-tools unzip
+
+      - name: Restaurar cache da toolchain
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .deps
+          key: xsdk-deps-${{ hashFiles('upstreams.lock.json', 'scripts/bootstrap.sh', 'scripts/fetch.py') }}
+
+      - name: Compilar toolchain se nao houver cache
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: scripts/bootstrap.sh --toolchain
+
+      - name: Salvar cache da toolchain
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .deps
+          key: xsdk-deps-${{ hashFiles('upstreams.lock.json', 'scripts/bootstrap.sh', 'scripts/fetch.py') }}
+
+      - name: Preparar o Butterscotch
+        run: |
+          unzip -o bs360-bundle.zip
+          git clone -q https://github.com/ButterscotchRunner/Butterscotch.git bs360/butterscotch
+          git -C bs360/butterscotch checkout -q 9aa62ca97a422d981b66109dd694ddc89f34ae5e
+          git -C bs360/butterscotch apply ../butterscotch-fixes.patch
+
+      - name: Compilar o BS360
+        run: |
+          set +e
+          root="$GITHUB_WORKSPACE"
+          sdk="$root/.deps/xsdk"
+          compiler="$root/.deps/toolchain"
+          {
+            cmake -S "$root/bs360" -B "$root/build/bs360" -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_TOOLCHAIN_FILE="$sdk/cmake/xsdk.cmake" -DXSDK_TOOLCHAIN="$compiler" \
+              -DV4X_DIR="$root/.deps/vulkan4xenon" -DSDL3_DIR="$root/.deps/SDL-xenon/build-xsdk" \
+            && cmake --build "$root/build/bs360" -j2
+          } > build.log 2>&1
+          code=$?
+          if [ $code -ne 0 ]; then
+            {
+              echo "## Erro na compilacao"
+              echo '```'
+              grep -E "error|Error|undefined reference|fatal" build.log | head -40
+              echo '```'
+              echo "Ultimas linhas:"
+              echo '```'
+              tail -15 build.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit $code
+          fi
+
+      - name: Juntar arquivos
+        run: |
+          mkdir -p dist/bs360
+          cp build/bs360/bs360.xex dist/bs360/default.xex
+          ls -la dist/bs360
+
+      - name: Enviar arquivo
+        uses: actions/upload-artifact@v4
+        with: { name: bs360-xex, path: dist/bs360/ }
