@@ -128,7 +128,35 @@ jobs:
           if "ifaddrs.h" in s or "sys/utsname.h" in s or "mono_xsdk_getifaddrs" not in s or "mono_xsdk_uname" not in s:
               raise SystemExit("XSDK ifaddrs compatibility patch verification failed")
           p.write_text(s)
-          print("Applied and verified XSDK ifaddrs compatibility shim")
+
+          # The Xenon libc headers do not declare POSIX utime(). Mono only uses
+          # this call to preserve timestamps on shadow copies; that metadata is
+          # non-essential on the console, so provide a narrow XSDK no-op shim.
+          appdomain = Path(os.environ["RUNNER_TEMP"]) / "mono-xenon/mono/metadata/appdomain.c"
+          a = appdomain.read_text()
+          insertion = '#include "icall-decl.h"'
+          shim_utime = insertion + """
+
+          #ifdef HOST_XSDK
+          /* XSDK has no utime(); shadow-copy timestamps are non-essential. */
+          static int
+          mono_xsdk_utime (const char *path, const struct utimbuf *times)
+          {
+          \t(void)path;
+          \t(void)times;
+          \treturn 0;
+          }
+          #define utime(path, times) mono_xsdk_utime ((path), (times))
+          #endif
+          """
+          if insertion not in a:
+              raise SystemExit("Expected appdomain.c insertion point was not found")
+          if "mono_xsdk_utime" not in a:
+              a = a.replace(insertion, shim_utime, 1)
+              appdomain.write_text(a)
+          if "mono_xsdk_utime" not in appdomain.read_text():
+              raise SystemExit("XSDK utime compatibility patch verification failed")
+          print("Applied and verified XSDK ifaddrs, uname, and utime compatibility shims")
           PY
 
       - name: Build Mono/Xenon runtime and managed libraries
