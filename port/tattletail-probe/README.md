@@ -32,6 +32,6 @@ Use the original three DLLs from the supplied `_Data/Managed` directory. Do not 
 
 ## Expected log
 
-The XEX logs whether Mono initialized and whether each original DLL could be opened. A successful open only proves metadata loading; it does not prove Unity native calls resolve or that gameplay can run. No scene is loaded and no game code is executed.
+The XEX logs whether Mono initialized and whether each original DLL (`UnityEngine.dll`, `UnityEngine.UI.dll`, `UnityEngine.Networking.dll`, `Assembly-CSharp-firstpass.dll` and `Assembly-CSharp.dll`) could be opened. A successful open only proves metadata loading; it does not prove Unity native calls resolve or that gameplay can run. No scene is loaded and no game code is executed.
 
 This probe has not yet been built or run on the physical console. The first build/run must be recorded separately.
