@@ -30,11 +30,11 @@ jobs:
       - name: Install host build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y \\
-            build-essential cmake make python3 python3-pip git curl wget \\
-            autoconf automake libtool libtool-bin gettext pkg-config \\
-            bison flex texinfo gawk gperf \\
-            libgmp-dev libmpfr-dev libmpc-dev libffi-dev zlib1g-dev \\
+          sudo apt-get install -y \
+            build-essential cmake make python3 python3-pip git curl wget \
+            autoconf automake libtool libtool-bin gettext pkg-config \
+            bison flex texinfo gawk gperf \
+            libgmp-dev libmpfr-dev libmpc-dev libffi-dev zlib1g-dev \
             libssl-dev libglib2.0-dev libxml2-dev libsqlite3-dev
 
       - name: Fetch pinned xsdk sources
@@ -45,8 +45,8 @@ jobs:
 
       - name: Build the PowerPC Xbox 360 toolchain
         run: |
-          PREFIX="$XSDK_TOOLCHAIN" \\
-          WORK="$RUNNER_TEMP/xsdk-toolchain-work" \\
+          PREFIX="$XSDK_TOOLCHAIN" \
+          WORK="$RUNNER_TEMP/xsdk-toolchain-work" \
           JOBS=2 bash "$XSDK/tools/toolchain/build.sh"
 
       - name: Build xsdk for the console
@@ -74,18 +74,18 @@ jobs:
           static int
           mono_xsdk_getifaddrs (struct ifaddrs **ifap)
           {
-          \\tif (!ifap) {
-          \\t\\terrno = EINVAL;
-          \\t\\treturn -1;
-          \\t}
-          \\t*ifap = NULL;
-          \\treturn 0;
+          \tif (!ifap) {
+          \t\terrno = EINVAL;
+          \t\treturn -1;
+          \t}
+          \t*ifap = NULL;
+          \treturn 0;
           }
 
           static void
           mono_xsdk_freeifaddrs (struct ifaddrs *ifap)
           {
-          \\t(void)ifap;
+          \t(void)ifap;
           }
           """
           if marker not in s:
@@ -101,17 +101,17 @@ jobs:
 
       - name: Build Mono/Xenon runtime and managed libraries
         run: |
-          OUT="$MONO_XENON_OUT" JOBS=2 \\
+          OUT="$MONO_XENON_OUT" JOBS=2 \
           bash "$RUNNER_TEMP/mono-xenon/xsdk/build.sh"
 
       - name: Build the Tattletail assembly-probe XEX
         run: |
           test -f "$MONO_XENON_OUT/lib/libmonosgen-2.0.a"
           test -f "$MONO_XENON_OUT/include/mono-2.0/mono/jit/jit.h"
-          cmake -S port/tattletail-probe -B build/tattletail-probe \\
-            -DCMAKE_TOOLCHAIN_FILE="$XSDK/cmake/xsdk.cmake" \\
-            -DXSDK_TOOLCHAIN="$XSDK_TOOLCHAIN" \\
-            -DMONO_XENON_BUILD="$MONO_XENON_OUT" \\
+          cmake -S port/tattletail-probe -B build/tattletail-probe \
+            -DCMAKE_TOOLCHAIN_FILE="$XSDK/cmake/xsdk.cmake" \
+            -DXSDK_TOOLCHAIN="$XSDK_TOOLCHAIN" \
+            -DMONO_XENON_BUILD="$MONO_XENON_OUT" \
             -DCMAKE_BUILD_TYPE=Release
           cmake --build build/tattletail-probe --parallel 2
           test -s build/tattletail-probe/tattletail_probe.xex
