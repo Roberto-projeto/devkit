@@ -25,7 +25,7 @@ jobs:
       MONO_XENON_OUT: ${{ github.workspace }}/.work/mono-xenon-build
     steps:
       - name: Check out the port branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install host build dependencies
         run: |
