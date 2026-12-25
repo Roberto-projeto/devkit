@@ -122,6 +122,9 @@ jobs:
           s = s.replace(marker, shim, 1)
           s = s.replace('{ "freeifaddrs", (void *)freeifaddrs },', '{ "freeifaddrs", (void *)mono_xsdk_freeifaddrs },', 1)
           s = s.replace('{ "getifaddrs", (void *)getifaddrs },', '{ "getifaddrs", (void *)mono_xsdk_getifaddrs },', 1)
+          s = s.replace('{ "uname", (void *)uname },', '{ "uname", (void *)mono_xsdk_uname },', 1)
+          if '{ "uname", (void *)mono_xsdk_uname },' not in s:
+              raise SystemExit("XSDK uname compatibility patch verification failed")
           if "ifaddrs.h" in s or "sys/utsname.h" in s or "mono_xsdk_getifaddrs" not in s or "mono_xsdk_uname" not in s:
               raise SystemExit("XSDK ifaddrs compatibility patch verification failed")
           p.write_text(s)
