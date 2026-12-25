@@ -1,14 +1,21 @@
-*** Begin Patch
-*** Update File: mono/utils/mono-xsdk.c
-@@
+diff --git a/mono/utils/mono-xsdk.c b/mono/utils/mono-xsdk.c
+--- a/mono/utils/mono-xsdk.c
++++ b/mono/utils/mono-xsdk.c
+@@ -11,7 +11,6 @@
+ 
+ #include <errno.h>
 -#include <ifaddrs.h>
  #include <pthread.h>
-@@
+ #include <stdint.h>
+ #include <stdlib.h>
+@@ -22,6 +21,28 @@
+ #include <xsdk/jit.h>
+ 
  #include "mono-xsdk.h"
 +
-+/* XSDK does not provide POSIX getifaddrs().  Report an empty interface list
-+ * rather than depending on a host-only header/API.  Socket support remains
-+ * provided by XSDK; this only affects interface enumeration in managed code. */
++/* XSDK has no POSIX getifaddrs API. Report an empty interface list instead
++ * of depending on a host-only header. Socket support remains an XSDK service;
++ * this only affects managed network-interface enumeration. */
 +struct ifaddrs;
 +
 +static int
@@ -27,9 +34,17 @@
 +{
 +	(void)ifap;
 +}
-@@
+ 
+ enum {
+@@ -55,8 +76,8 @@ static const struct {
+  * which a socket asks for. */
+ static const struct {
+ 	const char *name;
+ 	void *address;
+ } libc_functions [] = {
 -	{ "freeifaddrs", (void *)freeifaddrs },
 -	{ "getifaddrs", (void *)getifaddrs },
 +	{ "freeifaddrs", (void *)mono_xsdk_freeifaddrs },
 +	{ "getifaddrs", (void *)mono_xsdk_getifaddrs },
-*** End Patch
+ 	{ "uname", (void *)uname },
+ };
