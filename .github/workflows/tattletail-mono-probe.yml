@@ -56,14 +56,15 @@ jobs:
         run: |
           git clone --depth 1 --branch xenon https://github.com/xenosworks/mono-xenon.git "$RUNNER_TEMP/mono-xenon"
           python3 - <<'PY'
+          import os
           from pathlib import Path
-          p = Path("$RUNNER_TEMP/mono-xenon/mono/utils/mono-xsdk.c")
+          p = Path(os.environ["RUNNER_TEMP"]) / "mono-xenon/mono/utils/mono-xsdk.c"
           s = p.read_text()
-          old_include = "#include <ifaddrs.h>\\n"
+          old_include = "#include <ifaddrs.h>\n"
           if old_include not in s:
               raise SystemExit("Expected ifaddrs include was not found; upstream source changed")
           s = s.replace(old_include, "", 1)
-          marker = '#include "mono-xsdk.h"\\n'
+          marker = '#include "mono-xsdk.h"\n'
           shim = marker + """
           /* XSDK has no POSIX getifaddrs API. Report an empty interface list instead
            * of depending on a host-only header. Socket support remains an XSDK service;
