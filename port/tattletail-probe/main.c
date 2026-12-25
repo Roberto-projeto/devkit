@@ -24,6 +24,8 @@ int main(void)
     const char *assembly_path = "game:\\Tattletail\\Managed\\Assembly-CSharp.dll";
     const char *firstpass_path = "game:\\Tattletail\\Managed\\Assembly-CSharp-firstpass.dll";
     const char *unity_path = "game:\\Tattletail\\Managed\\UnityEngine.dll";
+    const char *ui_path = "game:\\Tattletail\\Managed\\UnityEngine.UI.dll";
+    const char *networking_path = "game:\\Tattletail\\Managed\\UnityEngine.Networking.dll";
     char search_path[256];
     MonoDomain *domain;
     int failures = 0;
@@ -41,6 +43,8 @@ int main(void)
     xsdk_log_write("PASS: Mono domain initialized");
 
     failures += open_and_report("UnityEngine", unity_path);
+    failures += open_and_report("UnityEngine.UI", ui_path);
+    failures += open_and_report("UnityEngine.Networking", networking_path);
     failures += open_and_report("Assembly-CSharp-firstpass", firstpass_path);
     failures += open_and_report("Assembly-CSharp", assembly_path);
 
