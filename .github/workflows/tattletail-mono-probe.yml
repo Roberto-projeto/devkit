@@ -1,0 +1,99 @@
+name: Tattletail Mono probe XEX
+
+on:
+  push:
+    branches: [tattletail-port]
+    paths:
+      - 'port/tattletail-probe/**'
+      - 'scripts/fetch.py'
+      - 'scripts/bootstrap.sh'
+      - 'upstreams.lock.json'
+      - '.github/workflows/tattletail-mono-probe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      XSDK_TOOLCHAIN: ${{ github.workspace }}/.deps/toolchain
+      XSDK: ${{ github.workspace }}/.deps/xsdk
+      XSDK_GCC: ${{ github.workspace }}/.deps/toolchain
+      MONO_XENON_OUT: ${{ runner.temp }}/mono-xenon-build
+    steps:
+      - name: Check out the port branch
+        uses: actions/checkout@v4
+
+      - name: Install host build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential cmake make python3 python3-pip git curl wget \
+            autoconf automake libtool libtool-bin gettext pkg-config \
+            bison flex texinfo gawk gperf \
+            libgmp-dev libmpfr-dev libmpc-dev libffi-dev zlib1g-dev \
+            libssl-dev libglib2.0-dev libxml2-dev libsqlite3-dev
+
+      - name: Fetch pinned xsdk sources
+        run: python3 scripts/fetch.py
+
+      - name: Build the PowerPC Xbox 360 toolchain
+        run: |
+          PREFIX="$XSDK_TOOLCHAIN" \
+          WORK="$RUNNER_TEMP/xsdk-toolchain-work" \
+          JOBS=2 bash "$XSDK/tools/toolchain/build.sh"
+
+      - name: Build xsdk for the console
+        run: make -C "$XSDK" -j2 "TOOLCHAIN=$XSDK_TOOLCHAIN/bin/powerpc-xsdk-elf-" build/libxsdk.a
+
+      - name: Fetch Mono/Xenon source
+        run: git clone --depth 1 --branch xenon https://github.com/xenosworks/mono-xenon.git "$RUNNER_TEMP/mono-xenon"
+
+      - name: Build Mono/Xenon runtime and managed libraries
+        run: |
+          OUT="$MONO_XENON_OUT" JOBS=2 \
+          bash "$RUNNER_TEMP/mono-xenon/xsdk/build.sh"
+
+      - name: Build the Tattletail assembly-probe XEX
+        run: |
+          cmake -S port/tattletail-probe -B build/tattletail-probe \
+            -DCMAKE_TOOLCHAIN_FILE="$XSDK/cmake/xsdk.cmake" \
+            -DXSDK_TOOLCHAIN="$XSDK_TOOLCHAIN" \
+            -DMONO_XENON_BUILD="$MONO_XENON_OUT" \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/tattletail-probe --parallel 2
+          test -s build/tattletail-probe/tattletail_probe.xex
+
+      - name: Assemble console test package
+        run: |
+          mkdir -p dist/tattletail-probe/managed
+          cp build/tattletail-probe/tattletail_probe.xex dist/tattletail-probe/default.xex
+          cp -a "$MONO_XENON_OUT/managed/." dist/tattletail-probe/managed/
+          python3 "$RUNNER_TEMP/mono-xenon/xsdk/short_names.py" dist/tattletail-probe/managed
+          python3 "$RUNNER_TEMP/mono-xenon/xsdk/short_names.py" dist/tattletail-probe/managed/Facades
+          cat > dist/tattletail-probe/README.txt <<'EOF'
+          TATTLETAIL MONO PROBE - DIAGNOSTIC ONLY
+
+          This is not the Tattletail game. It checks whether Mono/Xenon can initialize and open the original managed DLLs.
+
+          Copy default.xex and the managed folder to a dedicated folder on the Xbox 360. Copy these original files from the game's _Data/Managed folder to Tattletail/Managed beside that folder:
+            Assembly-CSharp.dll
+            Assembly-CSharp-firstpass.dll
+            UnityEngine.dll
+            UnityEngine.UI.dll
+            UnityEngine.Networking.dll
+
+          Do not replace the managed folder's Mono/.NET class libraries with the Windows Unity copies.
+          Read the port branch's port/tattletail-probe/README.md before running. A successful DLL open does not mean Unity gameplay works.
+          EOF
+
+      - name: Upload diagnostic XEX and Mono runtime package
+        uses: actions/upload-artifact@v4
+        with:
+          name: tattletail-mono-probe-xbox360
+          path: dist/tattletail-probe/
+          if-no-files-found: error
+          retention-days: 14
