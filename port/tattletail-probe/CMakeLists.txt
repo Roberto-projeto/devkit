@@ -19,4 +19,4 @@ target_link_libraries(tattletail_probe PRIVATE
 )
 
 # xsdk's toolchain provides this helper and converts the linked PowerPC ELF to a XEX.
-xsdk_add_xex(tattletail_probe)
+xsdk_add_xex(tattletail_probe TITLE_ID 0x54545052 NAME "Tattletail Mono Probe" VERSION 0.1.0.0)
