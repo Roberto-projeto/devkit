@@ -8,7 +8,7 @@
 - Unity managed API assembly: `UnityEngine.dll` (1,200,128 bytes).
 - Engine version recorded in the archive's `output_log.txt`: Unity 5.5.0f3.
 
-This is a static string/PE inspection. It is not a full IL decompilation, call graph, or runtime trace. Names below are observed symbols/strings; exact method signatures and reachability still need IL-level verification.
+This is a static string/PE inspection plus review of the archived Unity startup log. It is not a full IL decompilation, call graph, or runtime trace. Names below are observed symbols/strings; exact method signatures and reachability still need IL-level verification.
 
 ## Confirmed managed assembly format
 
@@ -17,7 +17,7 @@ This is a static string/PE inspection. It is not a full IL decompilation, call g
 - Imports `mscoree.dll!_CorDllMain`.
 - It is not the native Windows game launcher; it is the game's managed C# assembly.
 
-## Unity API surface observed
+## Original Windows runtime evidence\n\nThe archived `output_log.txt` records Unity 5.5.0f3 starting with a Direct3D 11.0 graphics device and loading `UnityEngine.dll`, `Assembly-CSharp-firstpass.dll`, `Assembly-CSharp.dll`, `UnityEngine.UI.dll`, and `UnityEngine.Networking.dll` into the Mono child domain. It also records initialization of Unity input and touch support. This confirms the supplied build is the Windows/Direct3D player configuration, not a platform-neutral executable.\n\n## Unity API surface observed
 
 Strings in the assembly identify these API families:
 
