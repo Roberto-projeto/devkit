@@ -61,6 +61,10 @@ jobs:
           p = Path(os.environ["RUNNER_TEMP"]) / "mono-xenon/mono/utils/mono-xsdk.c"
           s = p.read_text()
           old_include = "#include <ifaddrs.h>\n"
+          uts_include = "#include <sys/utsname.h>\n"
+          if uts_include not in s:
+              raise SystemExit("Expected utsname include was not found; upstream source changed")
+          s = s.replace(uts_include, "", 1)
           if old_include not in s:
               raise SystemExit("Expected ifaddrs include was not found; upstream source changed")
           s = s.replace(old_include, "", 1)
@@ -87,13 +91,38 @@ jobs:
           {
           \t(void)ifap;
           }
+
+          /* XSDK does not expose uname; provide stable console identification. */
+          struct utsname {
+          \tchar sysname[65];
+          \tchar nodename[65];
+          \tchar release[65];
+          \tchar version[65];
+          \tchar machine[65];
+          };
+
+          static int
+          mono_xsdk_uname (struct utsname *name)
+          {
+          \tif (!name) {
+          \t	errno = EINVAL;
+          \t	return -1;
+          \t}
+          \tmemset (name, 0, sizeof (*name));
+          \tstrncpy (name->sysname, "Xbox 360", sizeof (name->sysname) - 1);
+          \tstrncpy (name->nodename, "Xbox 360", sizeof (name->nodename) - 1);
+          \tstrncpy (name->release, "XDK", sizeof (name->release) - 1);
+          \tstrncpy (name->version, "Xenon", sizeof (name->version) - 1);
+          \tstrncpy (name->machine, "PowerPC", sizeof (name->machine) - 1);
+          \treturn 0;
+          }
           """
           if marker not in s:
               raise SystemExit("Expected Mono XSDK insertion point was not found")
           s = s.replace(marker, shim, 1)
           s = s.replace('{ "freeifaddrs", (void *)freeifaddrs },', '{ "freeifaddrs", (void *)mono_xsdk_freeifaddrs },', 1)
           s = s.replace('{ "getifaddrs", (void *)getifaddrs },', '{ "getifaddrs", (void *)mono_xsdk_getifaddrs },', 1)
-          if "ifaddrs.h" in s or "mono_xsdk_getifaddrs" not in s:
+          if "ifaddrs.h" in s or "sys/utsname.h" in s or "mono_xsdk_getifaddrs" not in s or "mono_xsdk_uname" not in s:
               raise SystemExit("XSDK ifaddrs compatibility patch verification failed")
           p.write_text(s)
           print("Applied and verified XSDK ifaddrs compatibility shim")
