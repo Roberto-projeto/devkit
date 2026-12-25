@@ -1,0 +1,35 @@
+*** Begin Patch
+*** Update File: mono/utils/mono-xsdk.c
+@@
+-#include <ifaddrs.h>
+ #include <pthread.h>
+@@
+ #include "mono-xsdk.h"
++
++/* XSDK does not provide POSIX getifaddrs().  Report an empty interface list
++ * rather than depending on a host-only header/API.  Socket support remains
++ * provided by XSDK; this only affects interface enumeration in managed code. */
++struct ifaddrs;
++
++static int
++mono_xsdk_getifaddrs (struct ifaddrs **ifap)
++{
++	if (!ifap) {
++		errno = EINVAL;
++		return -1;
++	}
++	*ifap = NULL;
++	return 0;
++}
++
++static void
++mono_xsdk_freeifaddrs (struct ifaddrs *ifap)
++{
++	(void)ifap;
++}
+@@
+-	{ "freeifaddrs", (void *)freeifaddrs },
+-	{ "getifaddrs", (void *)getifaddrs },
++	{ "freeifaddrs", (void *)mono_xsdk_freeifaddrs },
++	{ "getifaddrs", (void *)mono_xsdk_getifaddrs },
+*** End Patch
