@@ -22,6 +22,7 @@ jobs:
       XSDK_TOOLCHAIN: ${{ github.workspace }}/.deps/toolchain
       XSDK: ${{ github.workspace }}/.deps/xsdk
       XSDK_GCC: ${{ github.workspace }}/.deps/toolchain
+      MONO_XENON_OUT: ${{ github.workspace }}/.work/mono-xenon-build
     steps:
       - name: Check out the port branch
         uses: actions/checkout@v4
@@ -55,8 +56,6 @@ jobs:
         run: git clone --depth 1 --branch xenon https://github.com/xenosworks/mono-xenon.git "$RUNNER_TEMP/mono-xenon"
 
       - name: Build Mono/Xenon runtime and managed libraries
-        env:
-          MONO_XENON_OUT: ${{ runner.temp }}/mono-xenon-build
         run: |
           OUT="$MONO_XENON_OUT" JOBS=2 \
           bash "$RUNNER_TEMP/mono-xenon/xsdk/build.sh"
