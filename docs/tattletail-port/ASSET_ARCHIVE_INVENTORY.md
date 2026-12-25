@@ -42,6 +42,25 @@ Arquivo analisado: `tattletailWindows_Data.zip`, fornecido nesta conversa. Os ar
 
 O log em `output_log.txt` registra Unity `5.5.0f3`, Direct3D 11 no PC e o carregamento das assemblies gerenciadas listadas acima.
 
+## Índice estrutural dos arquivos serializados
+
+Também foi executado [`index_unity55.py`](../../tools/tattletail-audit/index_unity55.py), um leitor de metadados Unity 5.5 / SerializedFile v17, implementado com a biblioteca padrão. Ele percorreu **34 arquivos serializados** (16 `level`, 16 `sharedassets`, `resources.assets` e `globalgamemanagers.assets`) e contou **18.235 objetos nas 16 cenas/níveis**, incluindo **792 instâncias `MonoBehaviour`**.
+
+Classes mais numerosas nas cenas/níveis:
+
+| Classe Unity | Quantidade |
+|---|---:|
+| GameObject | 4.369 |
+| Transform | 4.261 |
+| MeshFilter | 3.039 |
+| MeshRenderer | 3.001 |
+| MeshCollider | 812 |
+| MonoBehaviour | 792 |
+| BoxCollider | 670 |
+| Rigidbody | 458 |
+
+Níveis com mais objetos: `level2` (4.129), `level4` (3.778), `level13` (2.961), `level11` (2.258) e `level12` (1.560). `globalgamemanagers.assets` contém 449 objetos `MonoScript`, que serão úteis para ligar componentes serializados às classes gerenciadas originais.
+
 ## Limite deste inventário
 
-O relatório confirma presença, tamanhos e integridade do ZIP. Não extraiu ainda nomes de objetos, cenas, meshes, texturas, áudio ou hierarquias internas dos arquivos serializados Unity. A próxima etapa de conteúdo é executar uma ferramenta de leitura de assets compatível com Unity 5.5 e gerar um catálogo de objetos por `level`/`sharedassets`; isso é diferente de já ter decodificado os mapas.
+O índice lê cabeçalhos, tabelas de tipos e tabelas de objetos; ele não extrai payloads de meshes, texturas, áudio, nem reconstrói nomes de GameObjects, hierarquias ou cenas renderizáveis. Os 792 `MonoBehaviour` são instâncias serializadas, não 792 classes únicas. A próxima etapa é resolver os `MonoScript`/GUIDs para as classes de `Assembly-CSharp.dll` e catalogar os objetos relevantes por nível.
