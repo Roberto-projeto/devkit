@@ -12,12 +12,14 @@ Investigate a native Xbox 360 homebrew port that preserves the original Tattleta
 - A Windows Unity executable cannot be converted directly into an Xbox 360 `.XEX`.
 - The current `devkit` template is an SDL3 + Vulkan diagnostic app; it is not a Unity runtime.
 - Mono/Xbox 360 support, even if usable, would only address managed-code execution. It does not provide UnityEngine native APIs, scene loading, physics, rendering, audio, input, or Unity asset deserialization.
-- No compatibility claim is made yet for Unity 5.5.0f3 on Xbox 360.
+- Unity's public reference source marks Xbox 360 as removed in Unity versions >=5.5; the original game is Unity 5.5.0f3. See [the Unity 5.5 gate](UNITY_55_XBOX360_GATE.md).
+- The `xenosworks/mono-xenon` `xenon` branch is a real Xbox 360 Mono/JIT runtime, with an xsdk build and physical-console measurements. It solves the CLR layer only; see [Mono/Xenon research](MONO_XENON_RESEARCH.md).
+- A separate [assembly probe XEX](../../port/tattletail-probe/README.md) is prepared to test whether Mono can open the original Unity/game DLLs. It is not yet built or run.
 
 ## Work sequence
 1. Audit the existing devkit toolchain and its actual Xbox target capabilities.
 2. Inspect the original managed assemblies and enumerate Unity API references and native plugin dependencies.
-3. Inventory Unity scenes/assets and identify the minimum engine subsystems needed by the original game.
+3. Inventory Unity scenes/assets and identify the minimum engine subsystems needed by the original game. The supplied ZIP currently inventories to 350 files / 244,014,068 uncompressed bytes; its CRC check passes. See [archive inventory](ASSET_ARCHIVE_INVENTORY.md).
 4. Build and test a minimal independent Xbox 360 diagnostic using the existing devkit before attempting game integration.
 5. Make a go/no-go assessment based on measured API coverage and console constraints.
 
@@ -28,4 +30,8 @@ Investigate a native Xbox 360 homebrew port that preserves the original Tattleta
 - Record every tested build, toolchain revision, and real-console result.
 
 ## Current status
-Branch created for isolated investigation. No Tattletail code has been ported and no Tattletail `.XEX` exists yet.
+- Original `_Data` archive: 350 files, 244,014,068 uncompressed bytes; full ZIP CRC verification passed.
+- Mono/Xenon: source-level support for Xbox 360 confirmed; its managed runtime is available as a potential foundation.
+- Probe project: source and CMake target prepared, but not built or run on a physical console.
+- Unity 5.5: confirmed platform blocker; no compatible Unity native player has been identified.
+- No Tattletail gameplay code has been ported and no Tattletail `.XEX` exists yet.
