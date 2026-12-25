@@ -1,27 +1,42 @@
-# Runtime research: Mono/Xenon
+# Mono/Xenon: runtime confirmado para Xbox 360
 
-## Repository inspected
+## Resultado da verificação no código-fonte
 
-- Project: `xenosworks/mono-xenon`
-- Branch: `xenon`
-- Public repository: https://github.com/xenosworks/mono-xenon
-- The repository README describes Mono as a .NET/CLR implementation: managed assembly loading/execution, garbage collection, JIT/AOT compilation and the base class libraries.
+O branch `xenon` de `xenosworks/mono-xenon` está seis commits à frente de `main` e contém alterações específicas para o SDK xsdk. Não é apenas um repositório genérico do Mono:
 
-## What this means for Tattletail
+- `docs/README-xsdk.md` documenta explicitamente Mono no Xbox 360.
+- `xsdk/build.sh` compila o runtime para `powerpc-xsdk-elf`.
+- O resultado é `libmonosgen-2.0.a`, uma biblioteca estática que um título XEX liga, mais as bibliotecas gerenciadas .NET 4.5 colocadas ao lado do XEX.
+- O JIT executa C# no próprio console.
+- Há testes de títulos C# (`mono_hello`, ABI, GC e plataforma) em `xsdk/tests`.
+- O código adiciona caminhos específicos como `mono/mini/mini-xsdk.c`, `mono/utils/mono-xsdk.c` e `mono/native/pal-xsdk.c`.
 
-The game's `Assembly-CSharp.dll` is a managed assembly, so a compatible CLR/Mono runtime is one required part of executing its C# code. The Mono/Xenon source is therefore a relevant runtime candidate to investigate for the Xbox 360 target.
+Fontes principais:
 
-Mono does not, by itself, implement Unity's engine APIs. Tattletail also references Unity types and systems for object/component lifecycle, scenes, physics, input, rendering, audio, UI and coroutines. Those APIs must be supplied by a compatible Unity player/runtime layer, or by a carefully validated compatibility implementation that preserves the original game behavior and assets. A CLR that merely loads the C# assembly is not enough to run the game.
+- https://github.com/xenosworks/mono-xenon/tree/xenon/docs/README-xsdk.md
+- https://github.com/xenosworks/mono-xenon/tree/xenon/xsdk/tests
+- https://github.com/xenosworks/mono-xenon/compare/main...xenon
 
-## Integration investigation checklist
+## Limites medidos pelo próprio projeto
 
-1. Record the exact Mono/Xenon commit and supported target ABI/toolchain.
-2. Verify whether its runtime can load the game's managed assembly format and Unity 5.5-era managed profile.
-3. Check AOT/JIT requirements on Xbox 360 and whether the target build supports the needed execution mode.
-4. Inventory P/Invoke calls and native libraries. Windows Steamworks imports must be isolated from core gameplay and mapped to a platform service where appropriate.
-5. Determine how Unity's native engine entry points are expected to be provided. Do not treat the presence of `UnityEngine.dll` as proof that the native Unity player is available.
-6. Prototype a minimal managed test executable on the target before attempting the full game.
+O README registra medições em console real (2026-11-02): inicialização do domínio Mono em cerca de 264–296 ms; um teste simples termina em aproximadamente 0,45 s desde o início do runtime; a memória livre consumida pelos testes variou de 20,0 MB a 29,5 MB. A compilação JIT no console foi medida como 16–21 vezes mais lenta que no PC em determinados conjuntos de testes.
 
-## Current conclusion
+O projeto declara que não compila AOT, LLVM, Boehm GC, BTLS, crash reporting nem profilers. O JIT usa uma área `.jit` reservada no XEX; o runtime começa com 4 MB e o título precisa dimensioná-la conforme o código executado.
 
-Keep Mono/Xenon as the managed-runtime research candidate. In parallel, the key engineering task is identifying a compatible Unity 5.5 player/runtime path for Xbox 360 and mapping the exact Unity API surface used by Tattletail. No game port or XEX build is claimed by this research note.
+## O que isso resolve no Tattletail
+
+Resolve uma parte real e necessária: existe um caminho de CLR/Mono que executa C# gerenciado em um XEX de Xbox 360. Portanto, a camada C# original do jogo pode ser investigada sem reescrever automaticamente toda a lógica em C++.
+
+## O que isso NÃO resolve
+
+Mono/Xenon não é o Unity Player. O Tattletail depende de APIs gerenciadas `UnityEngine.*` ligadas a funções nativas do motor: ciclo de vida de GameObjects/Components, cenas, física, renderização, áudio, animação, UI e input. O pacote de Mono não fornece o motor nativo Unity 5.5 nem essas implementações.
+
+Além disso, o `output_log.txt` do jogo identifica Unity `5.5.0f3`. O código de referência público da Unity marca propriedades da plataforma Xbox 360 como removidas em versões `>=5.5`: https://github.com/Unity-Technologies/UnityCsReference/blob/master/Editor/Mono/PlayerSettings.bindings.cs. Isso impede tratar o projeto como uma exportação Unity normal para Xbox 360.
+
+## Próximo teste técnico recomendado
+
+1. Construir e executar `mono_hello` no XEX usando exatamente o toolchain xsdk.
+2. Criar um `tattletail_probe.xex` mínimo que inicialize Mono e tente abrir `Assembly-CSharp.dll`, registrando referências e falhas de carregamento sem iniciar o jogo.
+3. Mapear as chamadas Unity nativas que faltam e só então estimar a camada de compatibilidade necessária.
+
+O primeiro teste prova o runtime; o segundo prova se as assemblies originais do jogo podem ao menos ser carregadas; nenhum deles deve ser confundido com o jogo já funcionando. A meta continua sendo manter os arquivos originais do Tattletail, não criar um jogo substituto.
