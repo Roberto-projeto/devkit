@@ -22,7 +22,6 @@ jobs:
       XSDK_TOOLCHAIN: ${{ github.workspace }}/.deps/toolchain
       XSDK: ${{ github.workspace }}/.deps/xsdk
       XSDK_GCC: ${{ github.workspace }}/.deps/toolchain
-      MONO_XENON_OUT: ${{ runner.temp }}/mono-xenon-build
     steps:
       - name: Check out the port branch
         uses: actions/checkout@v4
@@ -38,7 +37,10 @@ jobs:
             libssl-dev libglib2.0-dev libxml2-dev libsqlite3-dev
 
       - name: Fetch pinned xsdk sources
-        run: python3 scripts/fetch.py
+        run: |
+          python3 scripts/fetch.py
+          test -f "$XSDK/cmake/xsdk.cmake"
+          test -f "$XSDK/tools/toolchain/build.sh"
 
       - name: Build the PowerPC Xbox 360 toolchain
         run: |
@@ -53,12 +55,16 @@ jobs:
         run: git clone --depth 1 --branch xenon https://github.com/xenosworks/mono-xenon.git "$RUNNER_TEMP/mono-xenon"
 
       - name: Build Mono/Xenon runtime and managed libraries
+        env:
+          MONO_XENON_OUT: ${{ runner.temp }}/mono-xenon-build
         run: |
           OUT="$MONO_XENON_OUT" JOBS=2 \
           bash "$RUNNER_TEMP/mono-xenon/xsdk/build.sh"
 
       - name: Build the Tattletail assembly-probe XEX
         run: |
+          test -f "$MONO_XENON_OUT/lib/libmonosgen-2.0.a"
+          test -f "$MONO_XENON_OUT/include/mono-2.0/mono/jit/jit.h"
           cmake -S port/tattletail-probe -B build/tattletail-probe \
             -DCMAKE_TOOLCHAIN_FILE="$XSDK/cmake/xsdk.cmake" \
             -DXSDK_TOOLCHAIN="$XSDK_TOOLCHAIN" \
