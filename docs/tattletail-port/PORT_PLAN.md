@@ -32,6 +32,6 @@ Investigate a native Xbox 360 homebrew port that preserves the original Tattleta
 ## Current status
 - Original `_Data` archive: 350 files, 244,014,068 uncompressed bytes; full ZIP CRC verification passed.
 - Mono/Xenon: source-level support for Xbox 360 confirmed; its managed runtime is available as a potential foundation.
-- Probe project: source and CMake target prepared, but not built or run on a physical console.
+- Probe project: source and CMake target prepared. A GitHub Actions cloud-build workflow was added, but its first run ended in failure and produced no artifact; the probe XEX is therefore still not built or tested.
 - Unity 5.5: confirmed platform blocker; no compatible Unity native player has been identified.
 - No Tattletail gameplay code has been ported and no Tattletail `.XEX` exists yet.
